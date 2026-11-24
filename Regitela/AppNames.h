@@ -3,7 +3,7 @@
 
 #import <UIKit/UIKit.h>
 
-NSDictionary<NSString *, NSString *> *copyBundleDisplayNames(void);
+NSDictionary<NSString *, NSString *> * _Nonnull copyBundleDisplayNames(void);
 
 NSString * _Nullable copyDisplayNameForBundleID(NSString * _Nonnull bundleID, NSString * _Nullable * _Nullable method);
 

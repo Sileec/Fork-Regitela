@@ -71,7 +71,7 @@ private func issueUserspaceExtension(for path: String) -> Int64 {
     return handle
 }
 
-let appDisplayNames: [String: String] = (copyBundleDisplayNames() as? [String: String]) ?? [:]
+let appDisplayNames: [String: String] = copyBundleDisplayNames()
 
 func containerIdentifier(atPath path: String) -> String? {
     var buffer = [CChar](repeating: 0, count: 512)
@@ -92,7 +92,7 @@ func displayName(forIdentifier identifier: String) -> String? {
     }
     var method: NSString?
     let name = copyDisplayNameForBundleID(identifier, &method)
-    if let name, let method, !loggedNameMethod {
+    if name != nil, let method, !loggedNameMethod {
         loggedNameMethod = true
         print("app names: resolved via \(method)")
     }
