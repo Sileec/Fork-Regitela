@@ -42,6 +42,7 @@ Supports iOS 17.0 - 18.7.1, 26.0 - 26.7.2 and 27.0 - 27.2.1. iOS 17/18 and 26.0.
 - **Tap to Wake**: add Tap to Wake to Settings > Accessibility > Touch on devices that don't have it. Reboot to apply.
 - **Browse**: open App Group and system containers directly. Edit and save text files, create new ones, import files from the Files app, and delete files. Long-press an item to rename, copy, move, compress or share it, or to extract a zip file. Folders of apps show the app icon, and a search bar filters the list.
 - **Containers**: find the containers of apps, extensions and system services with pathleak. They are listed by app name or bundle ID, and you can open any of them.
+- **Restore**: restore an app's data and App Groups from a backup made with IconTweak (choose the app's folder), IconTweak2 (.tar) or Apps Manager (.adbk). Apps inside LiveContainer can be restored too. Quit the app first. The keychain isn't restored, so some apps may ask you to log in again.
 - **Advanced**: the original worse_query tools, which work on any path. You can hold a sandbox extension, share a path's contents and list the folders under a path.
 - Liquid Glass UI, localized into 17 languages.
 
@@ -50,7 +51,7 @@ Supports iOS 17.0 - 18.7.1, 26.0 - 26.7.2 and 27.0 - 27.2.1. iOS 17/18 and 26.0.
 | Install | iOS | Notes |
 |---|---|---|
 | IPA (sideload) | 17.0 - 18.7.1 | Unlock first. Not on A10 with iOS 17, A18, M4 or jailbroken devices |
-| IPA (sideload) | 26.0 - 26.7.2 | Tweaks after Unlock (26.0.x only). No Browse |
+| IPA (sideload) | 26.0 - 26.7.2 | Tweaks after Unlock (26.0.x only). No Browse or Restore |
 | IPA (sideload) | 27.0 - 27.2.1 | Every feature works |
 
 > [!NOTE]
