@@ -121,10 +121,15 @@ private let appsManagerGroups = "___groups___/"
 
 // Slow on the first call (pathleak); results are shared with Containers.
 func cachedContainers(in parent: String, refresh: Bool = false) -> [FoundContainer] {
-    if !refresh, let cached = DispatchQueue.main.sync(execute: { scanCache[parent] }) { return cached }
+    cachedScan(parent, refresh: refresh).containers
+}
+
+// fresh: scanned just now, so scanning again won't help
+private func cachedScan(_ parent: String, refresh: Bool) -> (containers: [FoundContainer], fresh: Bool) {
+    if !refresh, let cached = DispatchQueue.main.sync(execute: { scanCache[parent] }) { return (cached, false) }
     let found = sortedContainers(findContainers(in: parent))
     DispatchQueue.main.async { scanCache[parent] = found }
-    return found
+    return (found, true)
 }
 
 private func isReachable(_ path: String) -> Bool {
@@ -136,9 +141,10 @@ private func isReachable(_ path: String) -> Bool {
 
 // A reinstalled app gets a new container, so a stale cache is scanned again
 func findDataContainer(for bundleID: String) -> String? {
-    if let path = cachedContainers(in: dataParent).first(where: { $0.identifier == bundleID })?.path, isReachable(path) {
-        return path
-    }
+    let scan = cachedScan(dataParent, refresh: false)
+    let path = scan.containers.first { $0.identifier == bundleID }?.path
+    if scan.fresh { return path }
+    if let path, isReachable(path) { return path }
     print("restore: scanning containers again")
     return cachedContainers(in: dataParent, refresh: true).first { $0.identifier == bundleID }?.path
 }
@@ -152,8 +158,9 @@ func findGroupContainers(for groupIDs: [String]) -> [String: String] {
             }
         }
     }
-    let cached = match(cachedContainers(in: groupParent))
-    if cached.count == groupIDs.count && cached.values.allSatisfy(isReachable) { return cached }
+    let scan = cachedScan(groupParent, refresh: false)
+    let cached = match(scan.containers)
+    if scan.fresh || (cached.count == groupIDs.count && cached.values.allSatisfy(isReachable)) { return cached }
     return match(cachedContainers(in: groupParent, refresh: true))
 }
 
