@@ -428,6 +428,7 @@ struct RestoreView: View {
     @State private var working = false
     @State private var confirming = false
     @State private var message: String?
+    @State private var restored = false
 
     private var busy: Bool { scanning || working }
     private var info: BackupInfo? { backups.indices.contains(selected) ? backups[selected] : nil }
@@ -510,6 +511,10 @@ struct RestoreView: View {
                         Text("Restoring…")
                     }
                 }
+            } else if restored {
+                Section {
+                    Button("Done") { reset() }
+                }
             } else if let message {
                 Section {
                     Text(message)
@@ -537,6 +542,7 @@ struct RestoreView: View {
         access = ScopedAccess(url)
         backups = readBackups(url.path)
         selected = 0
+        restored = false
         if backups.isEmpty {
             targets = []
             message = String(localized: "Not a supported backup")
@@ -550,6 +556,7 @@ struct RestoreView: View {
         targets = []
         targetIndex = 0
         message = nil
+        restored = false
         print("restore: \(backup.bundleID), groups \(backup.groups), keychain \(backup.hasKeychain)")
         scanning = true
         DispatchQueue.global(qos: .userInitiated).async {
@@ -569,7 +576,7 @@ struct RestoreView: View {
         working = true
         message = nil
         DispatchQueue.global(qos: .userInitiated).async {
-            var result = String(localized: "Done")
+            var result: String?
             do {
                 try restoreBackup(info, to: target)
             } catch {
@@ -579,7 +586,18 @@ struct RestoreView: View {
             DispatchQueue.main.async {
                 working = false
                 message = result
+                restored = result == nil
             }
         }
+    }
+
+    private func reset() {
+        access = nil
+        backups = []
+        selected = 0
+        targets = []
+        targetIndex = 0
+        message = nil
+        restored = false
     }
 }
