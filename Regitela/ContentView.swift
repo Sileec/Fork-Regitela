@@ -14,6 +14,13 @@ struct ContentView: View {
             }
             .tabItem { Label("Home", systemImage: "house") }
 
+            if canRestoreAppData && (!isKernelOnly || kernel.unlocked) {
+                NavigationStack {
+                    RestoreView()
+                }
+                .tabItem { Label("Restore", systemImage: "clock.arrow.circlepath") }
+            }
+
             if !needsKernel || kernel.unlocked {
                 NavigationStack {
                     AdvancedView(path: $path, sandboxHandle: $sandboxHandle)
@@ -157,16 +164,6 @@ private struct HomeView: View {
                     Text("Containers")
                 } footer: {
                     Text("Finds the containers with pathleak, then opens the one you tap. The first scan takes a while.")
-                }
-            }
-
-            if canRestoreAppData && (!isKernelOnly || kernel.unlocked) {
-                Section {
-                    NavigationLink {
-                        RestoreView()
-                    } label: {
-                        Label("Restore App Data", systemImage: "clock.arrow.circlepath")
-                    }
                 }
             }
 
