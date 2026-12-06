@@ -120,26 +120,41 @@ private func iconTweakBackups(_ folder: String) -> [BackupInfo] {
 private let appsManagerGroups = "___groups___/"
 
 // Slow on the first call (pathleak); results are shared with Containers.
-func cachedContainers(in parent: String) -> [FoundContainer] {
-    if let cached = DispatchQueue.main.sync(execute: { scanCache[parent] }) { return cached }
+func cachedContainers(in parent: String, refresh: Bool = false) -> [FoundContainer] {
+    if !refresh, let cached = DispatchQueue.main.sync(execute: { scanCache[parent] }) { return cached }
     let found = sortedContainers(findContainers(in: parent))
     DispatchQueue.main.async { scanCache[parent] = found }
     return found
 }
 
+private func isReachable(_ path: String) -> Bool {
+    let handle = issueSandboxExtension(for: path)
+    guard handle > 0 else { return false }
+    releaseSandboxExtension(handle)
+    return true
+}
+
+// A reinstalled app gets a new container, so a stale cache is scanned again
 func findDataContainer(for bundleID: String) -> String? {
-    cachedContainers(in: dataParent).first { $0.identifier == bundleID }?.path
+    if let path = cachedContainers(in: dataParent).first(where: { $0.identifier == bundleID })?.path, isReachable(path) {
+        return path
+    }
+    print("restore: scanning containers again")
+    return cachedContainers(in: dataParent, refresh: true).first { $0.identifier == bundleID }?.path
 }
 
 func findGroupContainers(for groupIDs: [String]) -> [String: String] {
     guard !groupIDs.isEmpty else { return [:] }
-    var result: [String: String] = [:]
-    for container in cachedContainers(in: groupParent) {
-        if let identifier = container.identifier, groupIDs.contains(identifier) {
-            result[identifier] = container.path
+    func match(_ containers: [FoundContainer]) -> [String: String] {
+        containers.reduce(into: [String: String]()) { result, container in
+            if let identifier = container.identifier, groupIDs.contains(identifier) {
+                result[identifier] = container.path
+            }
         }
     }
-    return result
+    let cached = match(cachedContainers(in: groupParent))
+    if cached.count == groupIDs.count && cached.values.allSatisfy(isReachable) { return cached }
+    return match(cachedContainers(in: groupParent, refresh: true))
 }
 
 // Entry path relative to the container root, "" for the root or an unsafe name
