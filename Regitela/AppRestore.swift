@@ -540,7 +540,13 @@ struct RestoreView: View {
 
     private func load(_ url: URL) {
         access = ScopedAccess(url)
-        backups = readBackups(url.path)
+        // A file provider may hand over a placeholder until a coordinated read
+        var coordinated: URL?
+        var error: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { coordinated = $0 }
+        let path = (coordinated ?? url).path
+        backups = readBackups(path)
+        print("restore: picked \(path), exists \(FileManager.default.fileExists(atPath: path)), \(backups.count) backup(s)\(error.map { ", " + describeError($0) } ?? "")")
         selected = 0
         restored = false
         if backups.isEmpty {
