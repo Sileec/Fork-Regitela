@@ -211,9 +211,16 @@ private struct LogView: View {
         .navigationTitle("Log")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            Button("Clear") {
-                console.output = ""
-                print("hello (again)")
+            ToolbarItem(placement: .topBarLeading) {
+                ShareLink(item: console.output) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Clear") {
+                    console.output = ""
+                    print("hello (again)")
+                }
             }
         }
     }
