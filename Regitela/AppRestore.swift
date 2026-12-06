@@ -395,10 +395,24 @@ private func restoreAppsManager(_ archive: String, bundleID: String, to target: 
     }
 }
 
+// Kept until the view goes away; switching tabs must not end it
+private final class ScopedAccess {
+    let url: URL
+    private let scoped: Bool
+
+    init(_ url: URL) {
+        self.url = url
+        scoped = url.startAccessingSecurityScopedResource()
+    }
+
+    deinit {
+        if scoped { url.stopAccessingSecurityScopedResource() }
+    }
+}
+
 struct RestoreView: View {
     @State private var picking = false
-    @State private var backupURL: URL?
-    @State private var scoped = false
+    @State private var access: ScopedAccess?
     @State private var backups: [BackupInfo] = []
     @State private var selected = 0
     @State private var targets: [RestoreTarget] = []
@@ -506,22 +520,14 @@ struct RestoreView: View {
             Button("Cancel", role: .cancel) {}
         }
         .onChange(of: selected) { _, _ in scan() }
-        .onDisappear { stopAccess() }
     }
 
     private func title(for target: RestoreTarget, info: BackupInfo) -> String {
         target.liveContainerName.map { "LiveContainer - \($0)" } ?? info.name
     }
 
-    private func stopAccess() {
-        if scoped { backupURL?.stopAccessingSecurityScopedResource() }
-        scoped = false
-    }
-
     private func load(_ url: URL) {
-        stopAccess()
-        backupURL = url
-        scoped = url.startAccessingSecurityScopedResource()
+        access = ScopedAccess(url)
         backups = readBackups(url.path)
         selected = 0
         if backups.isEmpty {
