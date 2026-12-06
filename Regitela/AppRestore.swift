@@ -7,7 +7,7 @@ private let containerMetadata = ".com.apple.mobile_container_manager.metadata.pl
 
 let canRestoreAppData = isUnsandboxed || isIOS27 || isKernelOnly
 
-enum BackupFormat {
+enum BackupFormat: Equatable {
     case iconTweak(String)      // file name of the data archive in the app's folder
     case iconTweak2
     case iconTweak2Folder
@@ -70,7 +70,15 @@ private func iconTweak2Backup(_ info: [String: Any], format: BackupFormat, sourc
                       date: info["date"] as? Date,
                       version: version?.isEmpty == false ? version : nil,
                       groups: info["groups"] as? [String] ?? [],
-                      hasKeychain: info["keychain"] as? Bool ?? false)
+                      hasKeychain: info["keychain"] as? Bool == true && hasKeychainItems(
+                          format == .iconTweak2 ? readArchiveMember(source, "Keychain.plist", 32 << 20)
+                                                : FileManager.default.contents(atPath: source + "/Keychain.plist")))
+}
+
+// An empty keychain backup is a plist with an empty array
+private func hasKeychainItems(_ data: Data?) -> Bool {
+    guard let data, let items = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [Any] else { return false }
+    return !items.isEmpty
 }
 
 // Apps Manager (.adbk): a zip with Binfo.plist, <bundleID>/ and ___groups___/<groupID>/
@@ -113,7 +121,7 @@ private func iconTweakBackups(_ folder: String) -> [BackupInfo] {
                           date: formatter.date(from: date),
                           version: nil,
                           groups: groups,
-                          hasKeychain: names.contains(date + ".plist"))
+                          hasKeychain: hasKeychainItems(FileManager.default.contents(atPath: folder + "/" + date + ".plist")))
     }
 }
 
@@ -469,6 +477,11 @@ struct RestoreView: View {
                             }
                         }
                         .disabled(busy)
+                    }
+                    if info.hasKeychain {
+                        Label("This app keeps data in the keychain, which isn't restored. You may need to log in again.",
+                              systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.orange)
                     }
                 }
 

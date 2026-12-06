@@ -13144,6 +13144,112 @@
           }
         }
       }
+    },
+    "This app keeps data in the keychain, which isn't restored. You may need to log in again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتفظ هذا التطبيق ببيانات في سلسلة المفاتيح، ولا تتم استعادتها. قد تحتاج إلى تسجيل الدخول مرة أخرى."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese App speichert Daten im Schlüsselbund, der nicht wiederhergestellt wird. Möglicherweise musst du dich erneut anmelden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app keeps data in the keychain, which isn't restored. You may need to log in again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta app guarda datos en el llavero, que no se restaura. Puede que tengas que volver a iniciar sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette app conserve des données dans le trousseau, qui n’est pas restauré. Vous devrez peut-être vous reconnecter."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App ini menyimpan data di rantai kunci, yang tidak dipulihkan. Anda mungkin perlu masuk lagi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa app conserva dati nel portachiavi, che non viene ripristinato. Potrebbe essere necessario accedere di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリはキーチェーンにデータを保存しています。キーチェーンは復元されないため、ログインし直しが必要になる場合があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 앱은 키체인에 데이터를 저장하며, 키체인은 복원되지 않습니다. 다시 로그인해야 할 수 있습니다."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze app bewaart gegevens in de sleutelhanger, die niet wordt hersteld. Mogelijk moet je opnieuw inloggen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este app guarda dados no Porta-chaves, que não é restaurado. Talvez seja necessário iniciar sessão de novo."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это приложение хранит данные в связке ключей, которая не восстанавливается. Возможно, потребуется войти снова."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "แอปนี้เก็บข้อมูลไว้ในพวงกุญแจ ซึ่งจะไม่ถูกกู้คืน คุณอาจต้องเข้าสู่ระบบอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu uygulama verileri anahtar zincirinde tutar ve anahtar zinciri geri yüklenmez. Yeniden giriş yapmanız gerekebilir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng này lưu dữ liệu trong chuỗi khóa, phần này không được khôi phục. Bạn có thể cần đăng nhập lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 在钥匙串中保存了数据，钥匙串不会被恢复。你可能需要重新登录。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 App 在鑰匙圈中儲存了資料，鑰匙圈不會被回復。你可能需要重新登入。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
