@@ -1,12 +1,12 @@
 import SwiftUI
 
-private struct FoundContainer: Identifiable {
+struct FoundContainer: Identifiable {
     let path: String
     let identifier: String?
     var id: String { path }
 }
 
-private var scanCache: [String: [FoundContainer]] = [:]
+var scanCache: [String: [FoundContainer]] = [:]
 
 struct ContainerListView: View {
     let parent: String
@@ -72,10 +72,7 @@ struct ContainerListView: View {
     }
 
     private func title(for container: FoundContainer) -> String {
-        guard let identifier = container.identifier else {
-            return (container.path as NSString).lastPathComponent
-        }
-        return displayName(forIdentifier: identifier) ?? identifier
+        containerTitle(container)
     }
 
     private func subtitle(for container: FoundContainer) -> String {
@@ -99,7 +96,7 @@ struct ContainerListView: View {
         DispatchQueue.global(qos: .userInitiated).async {
             let found = findContainers(in: parent)
             DispatchQueue.main.async {
-                let sorted = found.sorted { title(for: $0).lowercased() < title(for: $1).lowercased() }
+                let sorted = sortedContainers(found)
                 scanCache[parent] = sorted
                 containers = sorted
                 scanning = false
@@ -109,7 +106,21 @@ struct ContainerListView: View {
     }
 }
 
-private func findContainers(in parent: String) -> [FoundContainer] {
+func containerTitle(_ container: FoundContainer) -> String {
+    guard let identifier = container.identifier else {
+        return (container.path as NSString).lastPathComponent
+    }
+    return displayName(forIdentifier: identifier) ?? identifier
+}
+
+func sortedContainers(_ containers: [FoundContainer]) -> [FoundContainer] {
+    containers.sorted { containerTitle($0).lowercased() < containerTitle($1).lowercased() }
+}
+
+func findContainers(in parent: String) -> [FoundContainer] {
+    if directPresets.contains(where: { $0.path == parent }) {
+        return listContainers(in: parent)
+    }
     let files = FileManager.default
     let baselineURL = files.temporaryDirectory.appendingPathComponent(".baseline_\(UUID().uuidString)")
     var baselineInode: UInt64 = 0
@@ -137,4 +148,13 @@ private func findContainers(in parent: String) -> [FoundContainer] {
     }
     print("containers: \(found.count) accessible of \(paths.count) found")
     return found
+}
+
+private func listContainers(in parent: String) -> [FoundContainer] {
+    let handle = issueSandboxExtension(for: parent)
+    guard handle > 0 else { return [] }
+    defer { releaseSandboxExtension(handle) }
+    let names = (try? FileManager.default.contentsOfDirectory(atPath: parent)) ?? []
+    let base = parent.hasSuffix("/") ? parent : parent + "/"
+    return names.map { FoundContainer(path: base + $0, identifier: containerIdentifier(atPath: base + $0)) }
 }

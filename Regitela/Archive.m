@@ -42,6 +42,10 @@ const char *archive_entry_pathname(struct archive_entry *);
 void archive_entry_copy_pathname(struct archive_entry *, const char *);
 void archive_entry_copy_stat(struct archive_entry *, const struct stat *);
 void archive_entry_copy_symlink(struct archive_entry *, const char *);
+const char *archive_entry_hardlink(struct archive_entry *);
+void archive_entry_copy_hardlink(struct archive_entry *, const char *);
+int64_t archive_entry_size(struct archive_entry *);
+ssize_t archive_read_data(struct archive *, void *, size_t);
 
 static NSString *errorOf(struct archive *a) {
     const char *message = archive_error_string(a);
@@ -112,22 +116,33 @@ NSString *createZip(NSString *sourcePath, NSString *zipPath) {
     return error;
 }
 
-NSString *extractArchive(NSString *archivePath, NSString *destinationPath) {
+static struct archive *openReader(NSString *archivePath, NSString **error) {
     struct archive *reader = archive_read_new();
     archive_read_support_format_all(reader);
     archive_read_support_filter_all(reader);
     if (archive_read_open_filename(reader, archivePath.fileSystemRepresentation, 65536) != ARCHIVE_OK) {
-        NSString *error = errorOf(reader);
+        *error = errorOf(reader);
         archive_read_free(reader);
-        return error;
+        return NULL;
     }
+    return reader;
+}
+
+static NSString *entryName(const char *name) {
+    if (!name) return nil;
+    return [NSFileManager.defaultManager stringWithFileSystemRepresentation:name length:strlen(name)];
+}
+
+NSString *extractArchiveMapped(NSString *archivePath, NSString *(^mapper)(NSString *name)) {
+    NSString *error = nil;
+    struct archive *reader = openReader(archivePath, &error);
+    if (!reader) return error;
 
     struct archive *writer = archive_write_disk_new();
     archive_write_disk_set_options(writer, ARCHIVE_EXTRACT_TIME
                                    | ARCHIVE_EXTRACT_SECURE_SYMLINKS
                                    | ARCHIVE_EXTRACT_SECURE_NODOTDOT);
 
-    NSString *error = nil;
     struct archive_entry *entry;
     int status;
     while ((status = archive_read_next_header(reader, &entry)) != ARCHIVE_EOF) {
@@ -135,13 +150,18 @@ NSString *extractArchive(NSString *archivePath, NSString *destinationPath) {
             error = errorOf(reader);
             break;
         }
-        NSString *name = @(archive_entry_pathname(entry));
-        // Finder adds resource forks under __MACOSX
-        if ([name hasPrefix:@"__MACOSX/"]) continue;
-        // Entry names, absolute ones too, are placed under the destination
-        archive_entry_copy_pathname(entry, [destinationPath stringByAppendingPathComponent:name].fileSystemRepresentation);
+        NSString *name = entryName(archive_entry_pathname(entry));
+        NSString *destination = name ? mapper(name) : nil;
+        if (!destination) continue;
+        const char *hardlink = archive_entry_hardlink(entry);
+        if (hardlink) {
+            NSString *target = mapper(entryName(hardlink) ?: @"");
+            if (!target) continue;
+            archive_entry_copy_hardlink(entry, target.fileSystemRepresentation);
+        }
+        archive_entry_copy_pathname(entry, destination.fileSystemRepresentation);
         if (archive_write_header(writer, entry) < ARCHIVE_WARN) {
-            error = errorOf(writer);
+            error = [NSString stringWithFormat:@"%@: %@", name, errorOf(writer)];
             break;
         }
         const void *block;
@@ -149,7 +169,7 @@ NSString *extractArchive(NSString *archivePath, NSString *destinationPath) {
         int64_t offset;
         while ((status = archive_read_data_block(reader, &block, &size, &offset)) == ARCHIVE_OK) {
             if (archive_write_data_block(writer, block, size, offset) < ARCHIVE_WARN) {
-                error = errorOf(writer);
+                error = [NSString stringWithFormat:@"%@: %@", name, errorOf(writer)];
                 break;
             }
         }
@@ -161,4 +181,49 @@ NSString *extractArchive(NSString *archivePath, NSString *destinationPath) {
     archive_read_free(reader);
     archive_write_free(writer);
     return error;
+}
+
+NSString *extractArchive(NSString *archivePath, NSString *destinationPath) {
+    return extractArchiveMapped(archivePath, ^NSString *(NSString *name) {
+        // Finder adds resource forks under __MACOSX
+        if ([name hasPrefix:@"__MACOSX/"]) return nil;
+        // Entry names, absolute ones too, are placed under the destination
+        return [destinationPath stringByAppendingPathComponent:name];
+    });
+}
+
+NSData *readArchiveMember(NSString *archivePath, NSString *memberName, NSUInteger maxSize) {
+    NSString *error = nil;
+    struct archive *reader = openReader(archivePath, &error);
+    if (!reader) return nil;
+
+    NSData *result = nil;
+    struct archive_entry *entry;
+    while (archive_read_next_header(reader, &entry) == ARCHIVE_OK) {
+        NSString *name = entryName(archive_entry_pathname(entry));
+        while ([name hasPrefix:@"./"]) name = [name substringFromIndex:2];
+        if (![name isEqualToString:memberName]) continue;
+        int64_t size = archive_entry_size(entry);
+        if (size <= 0 || size > (int64_t)maxSize) break;
+        NSMutableData *data = [NSMutableData dataWithLength:(NSUInteger)size];
+        if (archive_read_data(reader, data.mutableBytes, (size_t)size) == size) result = data;
+        break;
+    }
+    archive_read_free(reader);
+    return result;
+}
+
+NSArray<NSString *> *archiveMemberNames(NSString *archivePath) {
+    NSString *error = nil;
+    struct archive *reader = openReader(archivePath, &error);
+    if (!reader) return @[];
+
+    NSMutableArray *names = [NSMutableArray array];
+    struct archive_entry *entry;
+    while (archive_read_next_header(reader, &entry) == ARCHIVE_OK) {
+        NSString *name = entryName(archive_entry_pathname(entry));
+        if (name) [names addObject:name];
+    }
+    archive_read_free(reader);
+    return names;
 }

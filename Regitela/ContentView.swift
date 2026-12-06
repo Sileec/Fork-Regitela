@@ -53,7 +53,7 @@ let isIOS27 = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
 // Below iOS 26 worse_query and geod don't work, so only the kernel unlock gets in.
 private let needsKernel = !isUnsandboxed && ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 26
 let isKernelOnly = needsKernel && kernelAccess != nil
-private let hasFullAccess = isUnsandboxed || isKernelOnly
+let hasFullAccess = isUnsandboxed || isKernelOnly
 
 let directPresets = hasFullAccess ? presetPaths : presetPaths.filter { $0.parentAccess && isIOS27 }
 
@@ -157,6 +157,16 @@ private struct HomeView: View {
                     Text("Containers")
                 } footer: {
                     Text("Finds the containers with pathleak, then opens the one you tap. The first scan takes a while.")
+                }
+            }
+
+            if canRestoreAppData && (!isKernelOnly || kernel.unlocked) {
+                Section {
+                    NavigationLink {
+                        RestoreView()
+                    } label: {
+                        Label("Restore App Data", systemImage: "clock.arrow.circlepath")
+                    }
                 }
             }
 
